@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VotePad — Voting Platform 1</title>
+<style>
+  :root {
+    --primary:#4f46e5;--primary-light:#818cf8;--primary-dark:#3730a3;
+    --success:#10b981;--danger:#ef4444;--warn:#f59e0b;
+    --bg:#f1f5f9;--surface:#fff;--surface2:#f8fafc;
+    --border:#e2e8f0;--text:#1e293b;--text2:#64748b;
+    --radius:14px;--shadow:0 4px 24px rgba(0,0,0,.08);--shadow-sm:0 2px 8px rgba(0,0,0,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  /* HEADER */
+  header{background:linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 60%,var(--primary-light) 100%);color:#fff;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:64px;box-shadow:0 2px 12px rgba(79,70,229,.3);position:sticky;top:0;z-index:100;gap:1rem;}
+  .logo{font-size:1.15rem;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;}
+  .poll-name-header{font-size:.85rem;opacity:.8;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* BUTTONS */
+  .btn{cursor:pointer;border:none;border-radius:8px;font-size:.875rem;font-weight:600;padding:8px 16px;transition:all .15s;display:inline-flex;align-items:center;gap:6px;font-family:inherit;}
+  .btn-primary{background:var(--primary);color:#fff;}.btn-primary:hover{background:var(--primary-dark);}
+  .btn-success{background:var(--success);color:#fff;}.btn-success:hover{filter:brightness(1.1);}
+  .btn-danger{background:var(--danger);color:#fff;}.btn-danger:hover{filter:brightness(1.1);}
+  .btn-outline{background:var(--surface);color:var(--text);border:1.5px solid var(--border);}.btn-outline:hover{background:var(--surface2);}
+  .btn-sm{padding:6px 12px;font-size:.8rem;}.btn-xs{padding:4px 9px;font-size:.75rem;}
+
+  /* TABS */
+  .tabs{display:flex;gap:3px;background:rgba(255,255,255,.15);border-radius:10px;padding:3px;}
+  .tab{padding:6px 14px;border-radius:7px;cursor:pointer;font-size:.82rem;font-weight:600;color:rgba(255,255,255,.7);transition:all .15s;border:none;background:transparent;font-family:inherit;white-space:nowrap;}
+  .tab.active{background:#fff;color:var(--primary);}
+  .tab:hover:not(.active){background:rgba(255,255,255,.2);color:#fff;}
+
+  /* VIEWS */
+  .view{display:none;}.view.active{display:block;}
+
+  /* CARDS */
+  .card{background:var(--surface);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow-sm);border:1px solid var(--border);margin-bottom:1.5rem;}
+  .card-title{font-size:1rem;font-weight:700;margin-bottom:1.1rem;display:flex;align-items:center;gap:8px;}
+
+  /* FORM */
+  .form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:1rem;}
+  .form-group label{font-size:.75rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;}
+  .form-group input[type=text],.form-group input[type=password],.form-group textarea,.form-group select{border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;font-size:.9rem;color:var(--text);background:var(--surface2);transition:border-color .15s;font-family:inherit;}
+  .form-group textarea{resize:vertical;}
+  .form-group input:focus,.form-group textarea:focus,.form-group select:focus{outline:none;border-color:var(--primary-light);background:#fff;}
+
+  /* TOGGLE */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:.65rem 0;border-bottom:1px solid var(--border);}
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-label{font-size:.9rem;font-weight:500;}
+  .toggle-desc{font-size:.78rem;color:var(--text2);margin-top:2px;}
+  .toggle{position:relative;display:inline-flex;width:44px;height:24px;flex-shrink:0;}
+  .toggle input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:var(--border);border-radius:12px;cursor:pointer;transition:.2s;}
+  .slider:before{content:'';position:absolute;height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.2);}
+  .toggle input:checked+.slider{background:var(--primary);}
+  .toggle input:checked+.slider:before{transform:translateX(20px);}
+
+  /* UPLOAD */
+  .upload-zone{border:2.5px dashed var(--border);border-radius:var(--radius);padding:2.5rem 2rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2);margin-bottom:1.25rem;}
+  .upload-zone:hover,.upload-zone.drag-over{border-color:var(--primary);background:#eef2ff;}
+  .upload-zone .uz-icon{font-size:2.5rem;margin-bottom:.75rem;}
+  .upload-zone h4{font-size:1rem;margin-bottom:.3rem;}
+  .upload-zone p{font-size:.82rem;color:var(--text2);}
+  #fileInput{display:none;}
+  .img-count{font-size:.82rem;color:var(--text2);margin-bottom:.75rem;}
+  .img-count strong{color:var(--primary);}
+
+  /* IMG GRID */
+  .img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1rem;margin-bottom:1.25rem;}
+  .img-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow-sm);transition:box-shadow .2s;}
+  .img-card:hover{box-shadow:var(--shadow);}
+  .img-card img{width:100%;height:150px;object-fit:cover;display:block;}
+  .img-card .ic-body{padding:.65rem;}
+  .img-card .ic-body input{width:100%;border:1.5px solid var(--border);border-radius:6px;padding:6px 9px;font-size:.82rem;margin-bottom:.4rem;font-family:inherit;color:var(--text);background:var(--surface2);}
+  .img-card .ic-body input:focus{outline:none;border-color:var(--primary-light);background:#fff;}
+  .img-card .ic-stats{font-size:.75rem;color:var(--text2);margin-bottom:.5rem;}
+  .img-card .ic-footer{display:flex;gap:.4rem;justify-content:flex-end;}
+
+  /* STATUS STRIP */
+  .status-strip{display:flex;gap:.5rem;flex-wrap:wrap;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.5rem;margin-bottom:1.5rem;box-shadow:var(--shadow-sm);justify-content:space-around;}
+  .stat-item{display:flex;flex-direction:column;align-items:center;min-width:70px;}
+  .stat-num{font-size:1.4rem;font-weight:800;color:var(--primary);line-height:1;}
+  .stat-lbl{font-size:.7rem;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-top:3px;}
+  .stat-divider{width:1px;background:var(--border);align-self:stretch;}
+
+  /* VOTING */
+  .vote-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:1.25rem;}
+  .vote-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column;}
+  .vote-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);}
+  .vote-card.gold{border-color:#f59e0b;box-shadow:0 4px 20px rgba(245,158,11,.18);}
+  .vote-card.silver{border-color:#94a3b8;}
+  .vote-card.bronze{border-color:#92400e;}
+  .vote-img-wrap{position:relative;flex-shrink:0;}
+  .vote-card img{width:100%;height:185px;object-fit:cover;display:block;}
+  .medal-badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);border-radius:20px;padding:4px 10px;font-size:.85rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:4px;}
+  .score-bar-track{height:4px;background:var(--border);}
+  .score-bar-fill{height:100%;transition:width .5s ease,background-color .5s;}
+  .vote-body{padding:1rem;flex:1;display:flex;flex-direction:column;}
+  .vote-caption{font-size:.95rem;font-weight:700;margin-bottom:.4rem;line-height:1.3;}
+  .vote-tally{font-size:.8rem;color:var(--text2);margin-bottom:.75rem;display:flex;gap:12px;}
+  .vote-tally .net{font-weight:700;}
+  .vote-actions{display:flex;gap:.5rem;margin-top:auto;}
+  .vbtn{flex:1;border:1.5px solid transparent;border-radius:9px;padding:9px 6px;cursor:pointer;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s;background:transparent;font-family:inherit;font-size:.88rem;}
+  .vbtn.up{border-color:#a7f3d0;color:var(--success);}.vbtn.up:hover:not([disabled]){background:#d1fae5;}.vbtn.up.voted{background:var(--success);color:#fff;border-color:var(--success);}
+  .vbtn.down{border-color:#fecaca;color:var(--danger);}.vbtn.down:hover:not([disabled]){background:#fee2e2;}.vbtn.down.voted{background:var(--danger);color:#fff;border-color:var(--danger);}
+  .vbtn[disabled]{opacity:.4;cursor:not-allowed;}
+  .closed-note{font-size:.75rem;color:var(--danger);text-align:center;margin-top:.5rem;font-weight:600;}
+
+  /* RESULTS */
+  .result-list{display:flex;flex-direction:column;gap:.75rem;}
+  .result-row{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:.9rem 1.25rem;display:flex;align-items:center;gap:1rem;box-shadow:var(--shadow-sm);transition:box-shadow .2s;}
+  .result-row:hover{box-shadow:var(--shadow);}
+  .result-rank{font-size:1.15rem;width:30px;text-align:center;flex-shrink:0;}
+  .result-thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;flex-shrink:0;}
+  .result-info{flex:1;min-width:0;}
+  .result-caption{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .result-detail{font-size:.78rem;color:var(--text2);margin-top:3px;}
+  .result-bar-wrap{width:160px;height:10px;background:var(--border);border-radius:5px;overflow:hidden;flex-shrink:0;}
+  .result-bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--primary-light),var(--primary));transition:width .6s;}
+  .result-score{font-weight:800;font-size:1rem;width:50px;text-align:right;flex-shrink:0;}
+
+  /* PASSWORD MODAL */
+  .pw-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;}
+  .pw-overlay.open{display:flex;}
+  .pw-box{background:var(--surface);border-radius:var(--radius);padding:2rem;max-width:380px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center;}
+  .pw-box .pw-icon{font-size:2.5rem;margin-bottom:.75rem;}
+  .pw-box h3{margin-bottom:.4rem;}
+  .pw-box p{font-size:.85rem;color:var(--text2);margin-bottom:1.25rem;}
+  .pw-input-wrap{display:flex;gap:.5rem;margin-bottom:.75rem;}
+  .pw-input-wrap input{flex:1;border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;font-size:.95rem;font-family:inherit;}
+  .pw-input-wrap input:focus{outline:none;border-color:var(--primary-light);}
+  .pw-error{color:var(--danger);font-size:.82rem;min-height:1.1rem;margin-bottom:.5rem;}
+  .pw-actions{display:flex;gap:.5rem;justify-content:center;}
+
+  /* GENERAL MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border-radius:var(--radius);padding:2rem;max-width:420px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.22);}
+  .modal h3{margin-bottom:.6rem;}.modal p{color:var(--text2);font-size:.88rem;margin-bottom:1.5rem;line-height:1.5;}
+  .modal-actions{display:flex;gap:.65rem;justify-content:flex-end;}
+
+  /* SHARE */
+  .share-row{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;}
+  .share-row input{flex:1;min-width:0;}
+  .copied-badge{display:none;background:#d1fae5;color:#065f46;border-radius:6px;padding:4px 10px;font-size:.78rem;font-weight:700;}
+
+  /* EMPTY */
+  .empty-state{text-align:center;padding:3rem 1rem;color:var(--text2);}
+  .empty-state .ei{font-size:3rem;margin-bottom:.75rem;}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#1e293b;color:#fff;padding:11px 18px;border-radius:10px;font-size:.85rem;font-weight:500;box-shadow:var(--shadow);transform:translateY(80px);opacity:0;transition:all .28s;z-index:999;pointer-events:none;max-width:280px;}
+  #toast.show{transform:translateY(0);opacity:1;}
+
+  /* WRAP */
+  .wrap{max-width:960px;margin:0 auto;padding:2rem;}
+  .page-header{margin-bottom:1.75rem;}
+  .page-header h2{font-size:1.5rem;font-weight:700;}
+  .page-header p{color:var(--text2);font-size:.9rem;margin-top:.2rem;}
+  .poll-hero{text-align:center;margin-bottom:2rem;}
+  .poll-hero h2{font-size:1.75rem;font-weight:700;}
+  .poll-hero p{color:var(--text2);margin-top:.3rem;font-size:.95rem;}
+  .sort-bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap;}
+  .sort-bar select{border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-size:.85rem;background:var(--surface);color:var(--text);cursor:pointer;}
+
+  @media(max-width:640px){
+    header{padding:0 .75rem;}
+    .tabs .tab{padding:5px 9px;font-size:.78rem;}
+    .vote-grid,.img-grid{grid-template-columns:1fr 1fr;}
+    .wrap{padding:1rem;}
+    .result-bar-wrap{display:none;}
+  }
+  @media(max-width:400px){
+    .vote-grid,.img-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⭐ VotePad</div>
+  <div id="pollNameHeader" class="poll-name-header">Voting Platform 1</div>
+  <div class="tabs" id="mainTabs">
+    <button class="tab active" data-view="voting">🗳️ Vote</button>
+    <button class="tab" data-view="results">📊 Results</button>
+    <button class="tab" data-view="editor" id="editorTab">✏️ Teacher</button>
+  </div>
+</header>
+
+<!-- ══ VOTING ══ -->
+<div id="view-voting" class="view active">
+  <div class="wrap">
+    <div class="poll-hero">
+      <h2 id="vtTitle">Voting Platform 1</h2>
+      <p id="vtDesc"></p>
+    </div>
+    <div class="status-strip">
+      <div class="stat-item"><div class="stat-num" id="vsEntries">0</div><div class="stat-lbl">Entries</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><div class="stat-num" id="vsVotes">0</div><div class="stat-lbl">Total Votes</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><div class="stat-num" id="vsLeader" style="font-size:.85rem;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</div><div class="stat-lbl">🏆 Leader</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><div class="stat-num" id="vsStatus" style="color:var(--success);">●</div><div class="stat-lbl" id="vsStatusLbl">Open</div></div>
+    </div>
+    <div class="sort-bar">
+      <span style="font-size:.85rem;color:var(--text2);">Sort by:</span>
+      <select id="sortSelect" onchange="renderVoting(this.value)">
+        <option value="score">🏆 Score (highest first)</option>
+        <option value="newest">🕒 Newest added</option>
+        <option value="alpha">🔤 Alphabetical</option>
+      </select>
+    </div>
+    <div class="vote-grid" id="voteGrid"></div>
+    <div id="votingEmpty" class="empty-state" style="display:none">
+      <div class="ei">🗳️</div>
+      <p>No entries yet — check back soon!</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESULTS ══ -->
+<div id="view-results" class="view">
+  <div class="wrap">
+    <div class="page-header"><h2>📊 Live Results</h2><p>Rankings update as votes come in.</p></div>
+    <div class="status-strip">
+      <div class="stat-item"><div class="stat-num" id="rsEntries">0</div><div class="stat-lbl">Entries</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><div class="stat-num" id="rsVotes">0</div><div class="stat-lbl">Total Votes</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><div class="stat-num" id="rsUp">0</div><div class="stat-lbl">👍 Up</div></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><div class="stat-num" id="rsDown">0</div><div class="stat-lbl">👎 Down</div></div>
+    </div>
+    <div class="result-list" id="resultList"></div>
+    <div id="resultsEmpty" class="empty-state" style="display:none"><div class="ei">📊</div><p>No entries to rank yet.</p></div>
+    <div style="display:flex;gap:.65rem;flex-wrap:wrap;margin-top:1.5rem;">
+      <button class="btn btn-primary btn-sm" onclick="renderResults()">🔄 Refresh</button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDITOR (teacher only) ══ -->
+<div id="view-editor" class="view">
+  <div class="wrap">
+    <div class="page-header"><h2>✏️ Poll Editor</h2><p>Manage images, captions, and poll settings.</p></div>
+
+    <div class="card">
+      <div class="card-title">⚙️ Poll Settings</div>
+      <div class="form-group">
+        <label>Poll Title</label>
+        <input type="text" id="pollTitle" placeholder="e.g. Best Science Fair Project" oninput="autosavePoll()"/>
+      </div>
+      <div class="form-group">
+        <label>Description (optional)</label>
+        <textarea id="pollDesc" rows="2" placeholder="Tell students what they're voting on…" oninput="autosavePoll()"></textarea>
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">Voting is open</div><div class="toggle-desc">Allow students to cast votes</div></div>
+        <label class="toggle"><input type="checkbox" id="votingOpen" checked onchange="autosavePoll()"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">Show results to students</div><div class="toggle-desc">Students can see live rankings</div></div>
+        <label class="toggle"><input type="checkbox" id="showResults" checked onchange="autosavePoll()"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="toggle-label">One vote per entry per student</div><div class="toggle-desc">Students can switch but not stack votes</div></div>
+        <label class="toggle"><input type="checkbox" id="oneVote" checked onchange="autosavePoll()"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🖼️ Images &amp; Captions</div>
+      <div class="upload-zone" id="dropZone">
+        <div class="uz-icon">📁</div>
+        <h4>Click to upload or drag &amp; drop images here</h4>
+        <p>JPG, PNG, GIF, WebP — up to 30 images</p>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" multiple/>
+      <div class="img-count" id="imgCount"></div>
+      <div class="img-grid" id="editorGrid"></div>
+      <div id="editorEmpty" class="empty-state" style="display:none"><div class="ei">🖼️</div><p>No images yet — upload some above!</p></div>
+      <div style="display:flex;gap:.65rem;flex-wrap:wrap;margin-top:.5rem;">
+        <button class="btn btn-danger btn-sm" onclick="openModal('clearModal')">🗑️ Clear All Images</button>
+        <button class="btn btn-success" onclick="switchView('voting')">✅ Preview Poll →</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔒 Teacher Controls</div>
+      <div style="display:flex;gap:.65rem;flex-wrap:wrap;">
+        <button class="btn btn-danger btn-sm" onclick="openModal('resetModal')">🗑️ Reset All Votes</button>
+        <button class="btn btn-outline btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="lockEditor()">🔒 Lock &amp; Exit Editor</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PASSWORD MODAL -->
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-box">
+    <div class="pw-icon">🔐</div>
+    <h3>Teacher Access</h3>
+    <p>Enter the teacher password to access the poll editor.</p>
+    <div class="pw-input-wrap">
+      <input type="password" id="pwInput" placeholder="Password…" onkeydown="if(event.key==='Enter')checkPw()"/>
+      <button class="btn btn-primary" onclick="checkPw()">Unlock</button>
+    </div>
+    <div class="pw-error" id="pwError"></div>
+    <div class="pw-actions">
+      <button class="btn btn-outline btn-sm" onclick="closePw()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLEAR MODAL -->
+<div class="modal-overlay" id="clearModal">
+  <div class="modal">
+    <h3>⚠️ Clear All Images?</h3>
+    <p>This will permanently remove all images, captions, and votes. Cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('clearModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="clearAll()">Yes, Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <h3>🗑️ Reset All Votes?</h3>
+    <p>All vote counts will be zeroed. Images and captions are kept.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('resetModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="resetVotes()">Yes, Reset Votes</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══ CONFIG ══
+const STORE_KEY = 'votepad_poll_01';
+const TEACHER_PW = 'CommunityBuilder';
+const DEFAULT_TITLE = 'Voting Platform 1';
+
+// ══ STATE ══
+let teacherUnlocked = false;
+
+function db_load() {
+  try { const r = localStorage.getItem(STORE_KEY); if (r) return JSON.parse(r); } catch(e) {}
+  return { poll: { title: DEFAULT_TITLE, desc: '', votingOpen: true, showResults: true, oneVote: true }, entries: [], myVotes: {} };
+}
+function db_save(d) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
+  catch(e) { toast('⚠️ Storage full — try removing large images'); }
+}
+let DB = db_load();
+
+const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const netScore = e => e.up - e.down;
+const totalVotes = () => DB.entries.reduce((s,e) => s+e.up+e.down, 0);
+const totalUp = () => DB.entries.reduce((s,e) => s+e.up, 0);
+const totalDown = () => DB.entries.reduce((s,e) => s+e.down, 0);
+function topEntry() {
+  if (!DB.entries.length) return '—';
+  return ([...DB.entries].sort((a,b)=>netScore(b)-netScore(a))[0].caption||'(no caption)').slice(0,18);
+}
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ══ NAV ══
+const VIEWS = ['voting','results','editor'];
+function switchView(name) {
+  if (name === 'editor' && !teacherUnlocked) { openPw(); return; }
+  VIEWS.forEach(v => document.getElementById('view-'+v).classList.toggle('active', v===name));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view===name));
+  if (name==='editor')  renderEditor();
+  if (name==='voting')  renderVoting();
+  if (name==='results') renderResults();
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchView(t.dataset.view)));
+
+// ══ PASSWORD ══
+function openPw() {
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pwError').textContent = '';
+  document.getElementById('pwOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('pwInput').focus(), 100);
+}
+function closePw() { document.getElementById('pwOverlay').classList.remove('open'); }
+function checkPw() {
+  const val = document.getElementById('pwInput').value;
+  if (val === TEACHER_PW) {
+    teacherUnlocked = true;
+    closePw();
+    switchView('editor');
+    toast('🔓 Editor unlocked');
+  } else {
+    document.getElementById('pwError').textContent = '❌ Incorrect password. Try again.';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+function lockEditor() { teacherUnlocked = false; switchView('voting'); toast('🔒 Editor locked'); }
+
+// ══ EDITOR ══
+function renderEditor() {
+  document.getElementById('pollTitle').value    = DB.poll.title;
+  document.getElementById('pollDesc').value     = DB.poll.desc;
+  document.getElementById('votingOpen').checked  = DB.poll.votingOpen;
+  document.getElementById('showResults').checked = DB.poll.showResults;
+  document.getElementById('oneVote').checked     = DB.poll.oneVote;
+
+  const grid = document.getElementById('editorGrid');
+  const empty = document.getElementById('editorEmpty');
+  const count = document.getElementById('imgCount');
+  grid.innerHTML = '';
+  const n = DB.entries.length;
+  count.innerHTML = n ? `<strong>${n}</strong> image${n===1?'':'s'} · ${30-n} slot${30-n===1?'':'s'} remaining` : '';
+  if (!n) { empty.style.display=''; return; }
+  empty.style.display = 'none';
+  DB.entries.forEach(entry => {
+    const card = document.createElement('div');
+    card.className = 'img-card';
+    card.innerHTML = `
+      <img src="${entry.src}" alt="${escHtml(entry.caption)}" loading="lazy"/>
+      <div class="ic-body">
+        <input type="text" placeholder="Caption…" value="${escHtml(entry.caption)}" oninput="updateCaption('${entry.id}',this.value)"/>
+        <div class="ic-stats">👍 ${entry.up} &nbsp;👎 ${entry.down} &nbsp;Net: ${netScore(entry)>=0?'+':''}${netScore(entry)}</div>
+        <div class="ic-footer"><button class="btn btn-danger btn-xs" onclick="removeEntry('${entry.id}')">✕ Remove</button></div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function autosavePoll() {
+  DB.poll.title       = document.getElementById('pollTitle').value.trim() || DEFAULT_TITLE;
+  DB.poll.desc        = document.getElementById('pollDesc').value;
+  DB.poll.votingOpen  = document.getElementById('votingOpen').checked;
+  DB.poll.showResults = document.getElementById('showResults').checked;
+  DB.poll.oneVote     = document.getElementById('oneVote').checked;
+  db_save(DB);
+  document.getElementById('vtTitle').textContent = DB.poll.title;
+  document.getElementById('pollNameHeader').textContent = DB.poll.title;
+}
+
+function updateCaption(id, val) {
+  const e = DB.entries.find(e=>e.id===id);
+  if (e) { e.caption=val; db_save(DB); }
+}
+function removeEntry(id) {
+  DB.entries = DB.entries.filter(e=>e.id!==id);
+  delete DB.myVotes[id];
+  db_save(DB); renderEditor(); toast('Image removed');
+}
+function clearAll() {
+  DB.entries=[]; DB.myVotes={}; db_save(DB);
+  closeModal('clearModal'); renderEditor(); toast('All images cleared');
+}
+
+// File upload
+document.getElementById('fileInput').addEventListener('change', function() { handleFiles(this.files); this.value=''; });
+document.getElementById('dropZone').addEventListener('click', () => document.getElementById('fileInput').click());
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragenter', e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragover',  e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e=>{e.preventDefault();dz.classList.remove('drag-over');handleFiles(e.dataTransfer.files);});
+
+function handleFiles(files) {
+  const remaining = 30 - DB.entries.length;
+  if (remaining <= 0) { toast('⚠️ Max 30 images reached'); return; }
+  const toAdd = Array.from(files).filter(f=>f.type.startsWith('image/')).slice(0,remaining);
+  if (!toAdd.length) { toast('⚠️ No valid image files'); return; }
+  let loaded = 0;
+  toAdd.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      compressImage(ev.target.result, 800, 0.82, compressed => {
+        DB.entries.push({id:genId(),src:compressed,caption:prettifyName(file.name),up:0,down:0,ts:Date.now()});
+        db_save(DB); loaded++;
+        if (loaded===toAdd.length) { renderEditor(); toast(`✅ ${loaded} image${loaded===1?'':'s'} added`); }
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function compressImage(dataUrl, maxDim, quality, cb) {
+  const img = new Image();
+  img.onload = () => {
+    let {width:w,height:h} = img;
+    if (w>maxDim||h>maxDim) { const r=Math.min(maxDim/w,maxDim/h); w=Math.round(w*r); h=Math.round(h*r); }
+    const c=document.createElement('canvas'); c.width=w; c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);
+    cb(c.toDataURL('image/jpeg',quality));
+  };
+  img.src=dataUrl;
+}
+function prettifyName(n) { return n.replace(/\.[^.]+$/,'').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).trim(); }
+
+// ══ VOTING ══
+function renderVoting(sort) {
+  sort = sort || document.getElementById('sortSelect')?.value || 'score';
+  document.getElementById('vtTitle').textContent = DB.poll.title||DEFAULT_TITLE;
+  document.getElementById('vtDesc').textContent  = DB.poll.desc;
+  document.getElementById('pollNameHeader').textContent = DB.poll.title||DEFAULT_TITLE;
+  document.getElementById('vsEntries').textContent = DB.entries.length;
+  document.getElementById('vsVotes').textContent   = totalVotes();
+  document.getElementById('vsLeader').textContent  = topEntry();
+  const open = DB.poll.votingOpen;
+  document.getElementById('vsStatus').style.color = open?'var(--success)':'var(--danger)';
+  document.getElementById('vsStatusLbl').textContent = open?'Open':'Closed';
+  const grid=document.getElementById('voteGrid'), empty=document.getElementById('votingEmpty');
+  grid.innerHTML='';
+  if (!DB.entries.length) { empty.style.display=''; return; }
+  empty.style.display='none';
+  let sorted=[...DB.entries];
+  if (sort==='score')  sorted.sort((a,b)=>netScore(b)-netScore(a));
+  if (sort==='newest') sorted.sort((a,b)=>b.ts-a.ts);
+  if (sort==='alpha')  sorted.sort((a,b)=>(a.caption||'').localeCompare(b.caption||''));
+  const maxAbs=Math.max(1,...sorted.map(e=>Math.abs(netScore(e))));
+  const medals=['🥇','🥈','🥉'];
+  sorted.forEach((entry,rank)=>{
+    const myVote=DB.myVotes[entry.id], score=netScore(entry), canVote=DB.poll.votingOpen;
+    const pct=Math.max(0,score)/maxAbs*100;
+    const barColor=score>0?'#10b981':score<0?'#ef4444':'#94a3b8';
+    const rankClass=rank===0?'gold':rank===1?'silver':rank===2?'bronze':'';
+    const card=document.createElement('div'); card.className=`vote-card ${rankClass}`;
+    card.innerHTML=`
+      <div class="vote-img-wrap">
+        <img src="${entry.src}" alt="${escHtml(entry.caption)}" loading="lazy"/>
+        ${rank<3?`<div class="medal-badge">${medals[rank]} #${rank+1}</div>`:''}
+      </div>
+      <div class="score-bar-track"><div class="score-bar-fill" style="width:${pct}%;background-color:${barColor};"></div></div>
+      <div class="vote-body">
+        <div class="vote-caption">${escHtml(entry.caption||'(no caption)')}</div>
+        <div class="vote-tally">
+          <span>👍 ${entry.up}</span><span>👎 ${entry.down}</span>
+          <span class="net" style="color:${score>=0?'var(--success)':'var(--danger)'}">Net ${score>=0?'+':''}${score}</span>
+        </div>
+        <div class="vote-actions">
+          <button class="vbtn up ${myVote==='up'?'voted':''}" ${!canVote?'disabled':''} onclick="castVote('${entry.id}','up')">👍 Upvote</button>
+          <button class="vbtn down ${myVote==='down'?'voted':''}" ${!canVote?'disabled':''} onclick="castVote('${entry.id}','down')">👎 Downvote</button>
+        </div>
+        ${!canVote?'<div class="closed-note">🔒 Voting is closed</div>':''}
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function castVote(id, dir) {
+  if (!DB.poll.votingOpen) { toast('🔒 Voting is currently closed'); return; }
+  if (totalVotes()>=1000) { toast('⚠️ Vote limit of 1,000 reached'); return; }
+  const entry=DB.entries.find(e=>e.id===id); if (!entry) return;
+  const prev=DB.myVotes[id];
+  if (DB.poll.oneVote) {
+    if (prev===dir) {
+      if (dir==='up') entry.up=Math.max(0,entry.up-1); else entry.down=Math.max(0,entry.down-1);
+      DB.myVotes[id]=null; toast('↩️ Vote removed');
+    } else {
+      if (prev==='up') entry.up=Math.max(0,entry.up-1); if (prev==='down') entry.down=Math.max(0,entry.down-1);
+      if (dir==='up') entry.up++; else entry.down++;
+      DB.myVotes[id]=dir; toast(dir==='up'?'👍 Upvoted!':'👎 Downvoted!');
+    }
+  } else {
+    if (dir==='up') entry.up++; else entry.down++;
+    toast(dir==='up'?'👍 Upvoted!':'👎 Downvoted!');
+  }
+  db_save(DB);
+  renderVoting(document.getElementById('sortSelect')?.value||'score');
+}
+
+// ══ RESULTS ══
+function renderResults() {
+  document.getElementById('rsEntries').textContent=DB.entries.length;
+  document.getElementById('rsVotes').textContent=totalVotes();
+  document.getElementById('rsUp').textContent=totalUp();
+  document.getElementById('rsDown').textContent=totalDown();
+  const list=document.getElementById('resultList'), empty=document.getElementById('resultsEmpty');
+  if (!DB.poll.showResults) { list.innerHTML='<div class="empty-state"><div class="ei">🔒</div><p>Results are hidden by the teacher.</p></div>'; empty.style.display='none'; return; }
+  list.innerHTML='';
+  if (!DB.entries.length) { empty.style.display=''; return; }
+  empty.style.display='none';
+  const sorted=[...DB.entries].sort((a,b)=>netScore(b)-netScore(a));
+  const maxPos=Math.max(1,...sorted.map(e=>Math.max(0,netScore(e))));
+  const medals=['🥇','🥈','🥉'];
+  sorted.forEach((entry,rank)=>{
+    const score=netScore(entry), pct=Math.round(Math.max(0,score)/maxPos*100);
+    const scoreColor=score>0?'var(--success)':score<0?'var(--danger)':'var(--text2)';
+    const row=document.createElement('div'); row.className='result-row';
+    row.innerHTML=`
+      <div class="result-rank">${medals[rank]||(rank+1)}</div>
+      <img class="result-thumb" src="${entry.src}" alt="${escHtml(entry.caption)}"/>
+      <div class="result-info"><div class="result-caption">${escHtml(entry.caption||'(no caption)')}</div><div class="result-detail">👍 ${entry.up} · 👎 ${entry.down}</div></div>
+      <div class="result-bar-wrap"><div class="result-bar-fill" style="width:${pct}%;"></div></div>
+      <div class="result-score" style="color:${scoreColor}">${score>=0?'+':''}${score}</div>`;
+    list.appendChild(row);
+  });
+}
+
+function resetVotes() {
+  DB.entries.forEach(e=>{e.up=0;e.down=0;}); DB.myVotes={};
+  db_save(DB); closeModal('resetModal'); renderResults(); toast('All votes reset to zero');
+}
+function exportCSV() {
+  const sorted=[...DB.entries].sort((a,b)=>netScore(b)-netScore(a));
+  const rows=[['Rank','Caption','Upvotes','Downvotes','Net Score']];
+  sorted.forEach((e,i)=>rows.push([i+1,`"${(e.caption||'').replace(/"/g,'""')}"`,e.up,e.down,netScore(e)]));
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));
+  a.download=`${(DB.poll.title||'results').replace(/\s+/g,'-')}-results.csv`;
+  a.click(); toast('📥 CSV downloaded');
+}
+
+// ══ MODALS & TOAST ══
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+document.getElementById('pwOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('pwOverlay'))closePw();});
+
+let _tt;
+function toast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(_tt); _tt=setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ══ INIT ══
+renderVoting();
+</script>
+</body>
+</html>
